@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Dashboard IoT Xrdiahh_</title>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Segoe UI',sans-serif;
+    background:
+    linear-gradient(
+    135deg,
+    rgba(15,23,42,0.92),
+    rgba(30,41,59,0.95),
+    rgba(59,130,246,0.75)
+    ),
+    url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1600&auto=format&fit=crop')
+    no-repeat center center fixed;
+    background-size:cover;
+    color:white;
+}
+
+/* NAVBAR */
+
+.navbar{
+    width:100%;
+    padding:18px 25px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    backdrop-filter:blur(16px);
+    background:rgba(255,255,255,0.06);
+    position:sticky;
+    top:0;
+    z-index:999;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+}
+
+.logo{
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:28px;
+    font-weight:bold;
+    letter-spacing:1px;
+    color:white;
+    text-shadow:0 0 12px rgba(0,255,255,0.5);
+}
+
+.nav-left{
+    display:flex;
+    gap:12px;
+}
+
+.nav-sensor{
+    background:rgba(255,255,255,0.08);
+    padding:10px 14px;
+    border-radius:14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,0.08);
+    min-width:140px;
+    justify-content:center;
+}
+
+.nav-sensor span{
+    font-size:13px;
+    opacity:0.9;
+}
+
+.nav-sensor b{
+    font-size:15px;
+}
+
+.nav-right{
+    display:flex;
+    gap:10px;
+}
+
+.nav-btn{
+    background:linear-gradient(
+    145deg,
+    #06b6d4,
+    #2563eb
+    );
+    border:none;
+    color:white;
+    padding:12px 18px;
+    border-radius:14px;
+    cursor:pointer;
+    font-weight:bold;
+    transition:0.3s;
+}
+
+.nav-btn:hover{
+    transform:scale(1.05);
+}
+
+/* MODAL */
+
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.7);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.modal-content{
+    width:90%;
+    max-width:650px;
+    background:rgba(20,20,20,0.96);
+    border-radius:20px;
+    padding:25px;
+    box-shadow:0 0 25px rgba(0,255,200,0.3);
+    max-height:90vh;
+    overflow:auto;
+}
+
+.modal-content h2{
+    margin-bottom:20px;
+}
+
+.modal-content p{
+    margin:10px 0;
+    line-height:1.6;
+}
+
+.close{
+    margin-top:20px;
+    width:100%;
+    background:red;
+    color:white;
+    border:none;
+    padding:12px;
+    border-radius:12px;
+    cursor:pointer;
+}
+
+/* CONTENT */
+
+.container{
+    max-width:1200px;
+    margin:auto;
+    padding:20px;
+}
+
+.status{
+    margin-bottom:15px;
+    font-weight:bold;
+}
+
+.online{
+    color:#00ff9c;
+}
+
+.offline{
+    color:red;
+}
+
+/* SENSOR */
+
+.sensor-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.sensor{
+    flex:1;
+    min-width:220px;
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(15px);
+    padding:20px;
+    border-radius:20px;
+    text-align:center;
+    transition:0.3s;
+}
+
+.sensor:hover{
+    transform:translateY(-5px);
+}
+
+.icon{
+    font-size:35px;
+}
+
+.value{
+    font-size:32px;
+    font-weight:bold;
+    margin-top:10px;
+}
+
+/* CARD */
+
+.card{
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(15px);
+    border-radius:20px;
+    padding:20px;
+    margin-top:20px;
+}
+
+.layout-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+}
+
+.chart-card{
+    flex:2;
+    min-width:320px;
+}
+
+.control-card{
+    flex:1;
+    min-width:320px;
+}
+
+/* BUTTON */
+
+button{
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    margin:5px;
+    color:white;
+    font-weight:bold;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+.manual{
+    background:#ff9800;
+}
+
+.offbtn{
+    background:#f44336;
+}
+
+.auto{
+    background:#00c853;
+}
+
+.reset{
+    background:#d50000;
+}
+
+/* RELAY */
+
+.control-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
+    margin-top:15px;
+}
+
+.relay-box{
+    background:rgba(255,255,255,0.06);
+    border-radius:16px;
+    padding:15px;
+    border:1px solid rgba(255,255,255,0.08);
+}
+
+.relay-title{
+    margin-bottom:12px;
+    font-weight:bold;
+    font-size:16px;
+}
+
+.btn-group{
+    display:flex;
+    gap:8px;
+}
+
+.btn-group button{
+    flex:1;
+}
+
+/* TABLE */
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+table th,
+table td{
+    border:1px solid rgba(255,255,255,0.1);
+    padding:10px;
+    text-align:center;
+}
+
+table th{
+    background:rgba(255,255,255,0.1);
+}
+
+/* ANALISIS PIN */
+
+.pin-box{
+    background:rgba(255,255,255,0.06);
+    border-radius:14px;
+    padding:12px;
+    margin-top:10px;
+    border:1px solid rgba(255,255,255,0.08);
+}
+
+/* FOOTER */
+
+.footer{
+    text-align:center;
+    margin-top:30px;
+    padding:20px;
+    color:#ccc;
+}
+
+@media(max-width:900px){
+
+    .navbar{
+        flex-direction:column;
+        gap:15px;
+        padding-top:25px;
+        padding-bottom:20px;
+    }
+
+    .logo{
+        position:relative;
+        left:auto;
+        transform:none;
+        margin-bottom:10px;
+    }
+
+    .nav-left{
+        flex-wrap:wrap;
+        justify-content:center;
+    }
+
+    .nav-right{
+        width:100%;
+        justify-content:center;
+        flex-wrap:wrap;
+    }
+
+    .layout-row{
+        flex-direction:column;
+    }
+
+    .sensor-row{
+        flex-direction:column;
+    }
+
+    .control-grid{
+        grid-template-columns:1fr;
+    }
+
+    button{
+        width:100%;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+
+<div class="navbar">
+
+<div class="nav-left">
+
+<div class="nav-sensor">
+🌡
+<div>
+<span>Suhu</span><br>
+<b id="navSuhu">--</b>
+</div>
+</div>
+
+<div class="nav-sensor">
+💧
+<div>
+<span>Kelembaban</span><br>
+<b id="navHum">--</b>
+</div>
+</div>
+
+<div class="nav-sensor">
+💡
+<div>
+<span>Cahaya</span><br>
+<b id="navLdr">--</b>
+</div>
+</div>
+
+</div>
+
+<div class="logo">
+Dashboard IoT Xrdiahh_
+</div>
+
+<div class="nav-right">
+
+<button class="nav-btn"
+onclick="openConfig()">
+⚙ MQTT
+</button>
+
+<button class="nav-btn"
+onclick="openPin()">
+🔌 Analisis Pin
+</button>
+
+</div>
+
+</div>
+
+<!-- MODAL MQTT -->
+
+<div class="modal" id="configModal">
+
+<div class="modal-content">
+
+<h2>⚙ Konfigurasi MQTT</h2>
+
+<p>
+<b>BROKER :</b><br>
+d9aff01fec08499585a867edd711d204.s1.eu.hivemq.cloud
+</p>
+
+<p>
+<b>PORT :</b><br>
+8884
+</p>
+
+<p>
+<b>PROTOCOL :</b><br>
+wss
+</p>
+
+<p>
+<b>TOPIC SENSOR :</b><br>
+smk/iot/suhu<br>
+smk/iot/kelembaban<br>
+smk/iot/ldr
+</p>
+
+<p>
+<b>USERNAME :</b><br>
+Diahayu
+</p>
+
+<p>
+<b>PASSWORD :</b><br>
+••••••••••
+</p>
+
+<button class="close"
+onclick="closeConfig()">
+Tutup
+</button>
+
+</div>
+
+</div>
+
+<!-- MODAL ANALISIS PIN -->
+
+<div class="modal" id="pinModal">
+
+<div class="modal-content">
+
+<h2>🔌 Analisis Pin ESP32</h2>
+
+<div class="pin-box">
+<b>🌡 Sensor DHT11</b><br><br>
+GPIO 4 → Data Sensor DHT11<br>
+Fungsi : Membaca suhu dan kelembaban
+</div>
+
+<div class="pin-box">
+<b>💡 Sensor LDR</b><br><br>
+GPIO 23 → Input Digital LDR<br>
+Fungsi : Deteksi terang / gelap
+</div>
+
+<div class="pin-box">
+<b>⚡ Relay</b><br><br>
+GPIO 19 → Relay 1<br>
+GPIO 17 → Relay 2<br>
+GPIO 18 → Relay 3<br>
+GPIO 16 → Relay 4
+</div>
+
+<div class="pin-box">
+<b>🎛 Tombol Push Button</b><br><br>
+GPIO 26 → Tombol Relay 1<br>
+GPIO 33 → Tombol Relay 2<br>
+GPIO 25 → Tombol Relay 3<br>
+GPIO 32 → Tombol Relay 4<br>
+GPIO 27 → Tombol Ganti Mode
+</div>
+
+<div class="pin-box">
+<b>📺 LCD I2C</b><br><br>
+GPIO 21 → SDA<br>
+GPIO 22 → SCL
+</div>
+
+<div class="pin-box">
+<b>📡 MQTT & WiFi</b><br><br>
+ESP32 terhubung ke broker HiveMQ Cloud menggunakan protocol WSS dan port 8884.
+</div>
+
+<button class="close"
+onclick="closePin()">
+Tutup
+</button>
+
+</div>
+
+</div>
+
+<!-- CONTENT -->
+
+<div class="container">
+
+<div id="status" class="status offline">
+● Offline
+</div>
+
+<div class="sensor-row">
+
+<div class="sensor">
+<div class="icon">🌡</div>
+<h3>Suhu</h3>
+<div id="suhu" class="value">--</div>
+</div>
+
+<div class="sensor">
+<div class="icon">💧</div>
+<h3>Kelembaban</h3>
+<div id="hum" class="value">--</div>
+</div>
+
+<div class="sensor">
+<div class="icon">💡</div>
+<h3>Cahaya</h3>
+<div id="ldr" class="value">--</div>
+</div>
+
+</div>
+
+<div class="layout-row">
+
+<div class="card chart-card">
+
+<h3>📈 Grafik Sensor</h3>
+
+<canvas id="chart"></canvas>
+
+</div>
+
+<div class="card control-card">
+
+<h3>🎛 Kontrol Relay</h3>
+
+<div class="control-grid">
+
+<div class="relay-box">
+<div class="relay-title">💡 Relay 1</div>
+<div class="btn-group">
+<button class="manual" onclick="sendCmd('R1:1')">ON</button>
+<button class="offbtn" onclick="sendCmd('R1:0')">OFF</button>
+</div>
+</div>
+
+<div class="relay-box">
+<div class="relay-title">💡 Relay 2</div>
+<div class="btn-group">
+<button class="manual" onclick="sendCmd('R2:1')">ON</button>
+<button class="offbtn" onclick="sendCmd('R2:0')">OFF</button>
+</div>
+</div>
+
+<div class="relay-box">
+<div class="relay-title">💡 Relay 3</div>
+<div class="btn-group">
+<button class="manual" onclick="sendCmd('R3:1')">ON</button>
+<button class="offbtn" onclick="sendCmd('R3:0')">OFF</button>
+</div>
+</div>
+
+<div class="relay-box">
+<div class="relay-title">💡 Relay 4</div>
+<div class="btn-group">
+<button class="manual" onclick="sendCmd('R4:1')">ON</button>
+<button class="offbtn" onclick="sendCmd('R4:0')">OFF</button>
+</div>
+</div>
+
+</div>
+
+<br>
+
+<button class="reset"
+onclick="resetAll()"
+style="width:100%;">
+RESET ALL
+</button>
+
+<hr style="margin:20px 0; opacity:0.3;">
+
+<h3>⚡ Mode Sistem</h3>
+
+<button class="auto"
+onclick="setAuto()">
+AUTO
+</button>
+
+<button class="manual"
+onclick="setManual()">
+MANUAL
+</button>
+
+</div>
+
+</div>
+
+<!-- HISTORY -->
+
+<div class="card">
+
+<h3>🕒 History Data Sensor</h3>
+
+<table>
+
+<thead>
+
+<tr>
+<th>No</th>
+<th>Waktu</th>
+<th>Suhu</th>
+<th>Kelembaban</th>
+<th>Relay</th>
+<th>Cahaya</th>
+</tr>
+
+</thead>
+
+<tbody id="historyBody">
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<div class="footer">
+© 2026 Dashboard IoT Xrdiahh_
+</div>
+
+<script>
+
+/* MQTT */
+
+const client = mqtt.connect(
+"wss://d9aff01fec08499585a867edd711d204.s1.eu.hivemq.cloud:8884/mqtt",
+{
+    username:"Diahayu",
+    password:"Diahayu123",
+    reconnectPeriod:1000,
+}
+);
+
+let currentMode = "AUTO";
+
+/* CHART */
+
+let labels = [];
+let suhuData = [];
+let humData = [];
+
+const MAX_DATA = 30;
+
+const ctx =
+document.getElementById("chart");
+
+const chart = new Chart(ctx,{
+
+type:'line',
+
+data:{
+labels:labels,
+
+datasets:[
+
+{
+label:'Suhu',
+data:suhuData,
+borderColor:'lime',
+backgroundColor:'lime',
+borderWidth:3,
+tension:0.4
+},
+
+{
+label:'Kelembaban',
+data:humData,
+borderColor:'cyan',
+backgroundColor:'cyan',
+borderWidth:2,
+tension:0.4
+}
+
+]
+},
+
+options:{
+
+responsive:true,
+
+plugins:{
+legend:{
+labels:{
+color:'white'
+}
+}
+},
+
+scales:{
+
+x:{
+ticks:{
+color:'white'
+}
+},
+
+y:{
+ticks:{
+color:'white'
+}
+}
+
+}
+}
+});
+
+/* MQTT CONNECT */
+
+client.on("connect",()=>{
+
+document.getElementById("status")
+.innerHTML = "● Online";
+
+document.getElementById("status")
+.className = "status online";
+
+client.subscribe("smk/iot/suhu");
+client.subscribe("smk/iot/kelembaban");
+client.subscribe("smk/iot/ldr");
+client.subscribe("smk/iot/mode");
+
+});
+
+/* DATA */
+
+let lastHum = "--";
+let lastLdr = "--";
+let relayStatus = "-";
+
+/* MQTT MESSAGE */
+
+client.on("message",(topic,message)=>{
+
+let msg = message.toString();
+
+/* SUHU */
+
+if(topic === "smk/iot/suhu"){
+
+let suhu = parseFloat(msg);
+
+document.getElementById("suhu")
+.innerHTML = suhu + "°C";
+
+document.getElementById("navSuhu")
+.innerHTML = suhu + "°C";
+
+labels.push(
+new Date().toLocaleTimeString()
+);
+
+suhuData.push(suhu);
+
+if(labels.length > MAX_DATA){
+
+labels.shift();
+suhuData.shift();
+
+}
+
+chart.update();
+
+saveHistory(
+suhu + "°C",
+lastHum,
+lastLdr,
+relayStatus
+);
+
+}
+
+/* KELEMBABAN */
+
+if(topic === "smk/iot/kelembaban"){
+
+lastHum = msg + "%";
+
+document.getElementById("hum")
+.innerHTML = lastHum;
+
+document.getElementById("navHum")
+.innerHTML = lastHum;
+
+humData.push(parseFloat(msg));
+
+if(humData.length > MAX_DATA){
+
+humData.shift();
+
+}
+
+chart.update();
+}
+
+/* LDR */
+
+if(topic === "smk/iot/ldr"){
+
+lastLdr = msg.toUpperCase();
+
+document.getElementById("ldr")
+.innerHTML = lastLdr;
+
+document.getElementById("navLdr")
+.innerHTML = lastLdr;
+
+}
+
+});
+
+/* HISTORY */
+
+function saveHistory(suhu,hum,ldr,relay="-"){
+
+const tbody =
+document.getElementById("historyBody");
+
+let data =
+JSON.parse(localStorage.getItem("history"))
+|| [];
+
+if(!relay){
+relay = "-";
+}
+
+const time =
+new Date().toLocaleTimeString();
+
+const itemData = {
+time,
+suhu,
+hum,
+relay,
+ldr
+};
+
+/* DATA MASUK KE BAWAH */
+
+data.push(itemData);
+
+/* BATAS 50 DATA */
+
+if(data.length > 50){
+data.shift();
+}
+
+/* SIMPAN */
+
+localStorage.setItem(
+"history",
+JSON.stringify(data)
+);
+
+/* TAMPILKAN */
+
+tbody.innerHTML = "";
+
+data.forEach((item,index)=>{
+
+const row =
+document.createElement("tr");
+
+row.innerHTML = `
+
+<td>${index + 1}</td>
+<td>${item.time}</td>
+<td>${item.suhu}</td>
+<td>${item.hum}</td>
+<td>${item.relay || "-"}</td>
+<td>${item.ldr}</td>
+
+`;
+
+tbody.appendChild(row);
+
+});
+
+}
+
+/* LOAD HISTORY */
+
+window.onload = ()=>{
+
+let data =
+JSON.parse(localStorage.getItem("history"))
+|| [];
+
+const tbody =
+document.getElementById("historyBody");
+
+tbody.innerHTML = "";
+
+data.forEach((item,index)=>{
+
+const row =
+document.createElement("tr");
+
+row.innerHTML = `
+
+<td>${index + 1}</td>
+<td>${item.time}</td>
+<td>${item.suhu}</td>
+<td>${item.hum}</td>
+<td>${item.relay || "-"}</td>
+<td>${item.ldr}</td>
+
+`;
+
+tbody.appendChild(row);
+
+});
+
+};
+
+/* RELAY CONTROL */
+
+function sendCmd(cmd){
+
+if(currentMode !== "MANUAL"){
+
+alert(
+"Relay hanya bisa dikontrol saat MODE MANUAL"
+);
+
+return;
+}
+
+if(cmd === "R1:1"){
+client.publish("smk/iot/relay1/set","ON");
+relayStatus = "R1 ON";
+}
+
+if(cmd === "R1:0"){
+client.publish("smk/iot/relay1/set","OFF");
+relayStatus = "R1 OFF";
+}
+
+if(cmd === "R2:1"){
+client.publish("smk/iot/relay2/set","ON");
+relayStatus = "R2 ON";
+}
+
+if(cmd === "R2:0"){
+client.publish("smk/iot/relay2/set","OFF");
+relayStatus = "R2 OFF";
+}
+
+if(cmd === "R3:1"){
+client.publish("smk/iot/relay3/set","ON");
+relayStatus = "R3 ON";
+}
+
+if(cmd === "R3:0"){
+client.publish("smk/iot/relay3/set","OFF");
+relayStatus = "R3 OFF";
+}
+
+if(cmd === "R4:1"){
+client.publish("smk/iot/relay4/set","ON");
+relayStatus = "R4 ON";
+}
+
+if(cmd === "R4:0"){
+client.publish("smk/iot/relay4/set","OFF");
+relayStatus = "R4 OFF";
+}
+
+saveHistory(
+document.getElementById("suhu").innerText,
+document.getElementById("hum").innerText,
+document.getElementById("ldr").innerText,
+relayStatus
+);
+
+}
+
+/* RESET */
+
+function resetAll(){
+
+client.publish(
+"smk/iot/relay1/set",
+"OFF"
+);
+
+client.publish(
+"smk/iot/relay2/set",
+"OFF"
+);
+
+client.publish(
+"smk/iot/relay3/set",
+"OFF"
+);
+
+client.publish(
+"smk/iot/relay4/set",
+"OFF"
+);
+
+}
+
+/* MODE */
+
+function setAuto(){
+
+client.publish(
+"smk/iot/mode/set",
+"AUTO"
+);
+
+currentMode = "AUTO";
+}
+
+function setManual(){
+
+client.publish(
+"smk/iot/mode/set",
+"MANUAL"
+);
+
+currentMode = "MANUAL";
+}
+
+/* MODAL MQTT */
+
+function openConfig(){
+
+document.getElementById("configModal")
+.style.display = "flex";
+}
+
+function closeConfig(){
+
+document.getElementById("configModal")
+.style.display = "none";
+}
+
+/* MODAL PIN */
+
+function openPin(){
+
+document.getElementById("pinModal")
+.style.display = "flex";
+}
+
+function closePin(){
+
+document.getElementById("pinModal")
+.style.display = "none";
+}
+
+</script>
+
+</body>
+</html>
